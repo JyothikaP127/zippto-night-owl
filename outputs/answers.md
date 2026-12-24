@@ -203,6 +203,56 @@ GROUP BY e.experiment_group;
 | control            |            20902 |          13589 |                  0.6501 |
 | free_delivery      |            21098 |          15754 |                  0.7467 |
 
+## q13_margin_by_band_city
+
+```sql
+-- M2: contribution margin per order by hour band and city since launch.
+-- Store cost (night-enabled stores x nights x 2300, incl. empty store-nights) is charged to the 00-04 band.
+WITH base AS (
+  SELECT o.city,
+         CASE WHEN o.hour_ist < 4 THEN '1. Night 00-04'
+              WHEN o.hour_ist < 7 THEN '2. Early 04-07'
+              WHEN o.hour_ist < 12 THEN '3. Morning 07-12'
+              WHEN o.hour_ist < 17 THEN '4. Afternoon 12-17'
+              WHEN o.hour_ist < 22 THEN '5. Evening 17-22'
+              ELSE '6. Late 22-24' END AS band,
+         p.gm*(o.gmv-o.discount)+o.delivery_fee - rc.rider_cost_per_order - p.pack AS var_margin
+  FROM orders o JOIN rider_cost rc ON rc.hour=o.hour_ist, params p WHERE o.since_launch=1),
+agg AS (SELECT city, band, COUNT(*) AS orders, SUM(var_margin) AS var_margin FROM base GROUP BY city, band),
+sc AS (SELECT s.city, COUNT(*)*p.nights*p.store_night_cost AS store_cost
+       FROM stores s, params p WHERE s.night_enabled=1 GROUP BY s.city)
+SELECT a.city, a.band, a.orders,
+       ROUND((a.var_margin - CASE WHEN a.band LIKE '1.%' THEN sc.store_cost ELSE 0 END)*1.0/a.orders, 2) AS cm_per_order
+FROM agg a JOIN sc USING (city) ORDER BY a.city, a.band;
+```
+
+| city      | band               |   orders |   cm_per_order |
+|:----------|:-------------------|---------:|---------------:|
+| Bengaluru | 1. Night 00-04     |    10070 |          -1.77 |
+| Bengaluru | 2. Early 04-07     |      491 |          99.86 |
+| Bengaluru | 3. Morning 07-12   |     9776 |          97.59 |
+| Bengaluru | 4. Afternoon 12-17 |    13182 |          99.5  |
+| Bengaluru | 5. Evening 17-22   |    20273 |          96.97 |
+| Bengaluru | 6. Late 22-24      |     4957 |          88.85 |
+| Gurugram  | 1. Night 00-04     |     5239 |         -50.65 |
+| Gurugram  | 2. Early 04-07     |      262 |          97.69 |
+| Gurugram  | 3. Morning 07-12   |     5151 |          98.15 |
+| Gurugram  | 4. Afternoon 12-17 |     7121 |          99.33 |
+| Gurugram  | 5. Evening 17-22   |    10625 |          98.04 |
+| Gurugram  | 6. Late 22-24      |     2611 |          90.26 |
+| Hyderabad | 1. Night 00-04     |     5061 |         -52.14 |
+| Hyderabad | 2. Early 04-07     |      249 |          96.36 |
+| Hyderabad | 3. Morning 07-12   |     5274 |          96.97 |
+| Hyderabad | 4. Afternoon 12-17 |     7035 |          98.11 |
+| Hyderabad | 5. Evening 17-22   |    10467 |          97.99 |
+| Hyderabad | 6. Late 22-24      |     2556 |          91.37 |
+| Mumbai    | 1. Night 00-04     |     8973 |          -9.41 |
+| Mumbai    | 2. Early 04-07     |      405 |          99.13 |
+| Mumbai    | 3. Morning 07-12   |     8937 |          97.55 |
+| Mumbai    | 4. Afternoon 12-17 |    12097 |          98.39 |
+| Mumbai    | 5. Evening 17-22   |    18382 |          97.74 |
+| Mumbai    | 6. Late 22-24      |     4532 |          90.41 |
+
 ## q12 lift
 
 Lift = free_delivery / control - 1 = **14.86%**

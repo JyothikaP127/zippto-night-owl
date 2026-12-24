@@ -166,5 +166,151 @@
       "night_orders_per_user": 0.7467
     }
   ],
+  "q13_margin_by_band_city": [
+    {
+      "city": "Bengaluru",
+      "band": "1. Night 00-04",
+      "orders": 10070,
+      "cm_per_order": -1.77
+    },
+    {
+      "city": "Bengaluru",
+      "band": "2. Early 04-07",
+      "orders": 491,
+      "cm_per_order": 99.86
+    },
+    {
+      "city": "Bengaluru",
+      "band": "3. Morning 07-12",
+      "orders": 9776,
+      "cm_per_order": 97.59
+    },
+    {
+      "city": "Bengaluru",
+      "band": "4. Afternoon 12-17",
+      "orders": 13182,
+      "cm_per_order": 99.5
+    },
+    {
+      "city": "Bengaluru",
+      "band": "5. Evening 17-22",
+      "orders": 20273,
+      "cm_per_order": 96.97
+    },
+    {
+      "city": "Bengaluru",
+      "band": "6. Late 22-24",
+      "orders": 4957,
+      "cm_per_order": 88.85
+    },
+    {
+      "city": "Gurugram",
+      "band": "1. Night 00-04",
+      "orders": 5239,
+      "cm_per_order": -50.65
+    },
+    {
+      "city": "Gurugram",
+      "band": "2. Early 04-07",
+      "orders": 262,
+      "cm_per_order": 97.69
+    },
+    {
+      "city": "Gurugram",
+      "band": "3. Morning 07-12",
+      "orders": 5151,
+      "cm_per_order": 98.15
+    },
+    {
+      "city": "Gurugram",
+      "band": "4. Afternoon 12-17",
+      "orders": 7121,
+      "cm_per_order": 99.33
+    },
+    {
+      "city": "Gurugram",
+      "band": "5. Evening 17-22",
+      "orders": 10625,
+      "cm_per_order": 98.04
+    },
+    {
+      "city": "Gurugram",
+      "band": "6. Late 22-24",
+      "orders": 2611,
+      "cm_per_order": 90.26
+    },
+    {
+      "city": "Hyderabad",
+      "band": "1. Night 00-04",
+      "orders": 5061,
+      "cm_per_order": -52.14
+    },
+    {
+      "city": "Hyderabad",
+      "band": "2. Early 04-07",
+      "orders": 249,
+      "cm_per_order": 96.36
+    },
+    {
+      "city": "Hyderabad",
+      "band": "3. Morning 07-12",
+      "orders": 5274,
+      "cm_per_order": 96.97
+    },
+    {
+      "city": "Hyderabad",
+      "band": "4. Afternoon 12-17",
+      "orders": 7035,
+      "cm_per_order": 98.11
+    },
+    {
+      "city": "Hyderabad",
+      "band": "5. Evening 17-22",
+      "orders": 10467,
+      "cm_per_order": 97.99
+    },
+    {
+      "city": "Hyderabad",
+      "band": "6. Late 22-24",
+      "orders": 2556,
+      "cm_per_order": 91.37
+    },
+    {
+      "city": "Mumbai",
+      "band": "1. Night 00-04",
+      "orders": 8973,
+      "cm_per_order": -9.41
+    },
+    {
+      "city": "Mumbai",
+      "band": "2. Early 04-07",
+      "orders": 405,
+      "cm_per_order": 99.13
+    },
+    {
+      "city": "Mumbai",
+      "band": "3. Morning 07-12",
+      "orders": 8937,
+      "cm_per_order": 97.55
+    },
+    {
+      "city": "Mumbai",
+      "band": "4. Afternoon 12-17",
+      "orders": 12097,
+      "cm_per_order": 98.39
+    },
+    {
+      "city": "Mumbai",
+      "band": "5. Evening 17-22",
+      "orders": 18382,
+      "cm_per_order": 97.74
+    },
+    {
+      "city": "Mumbai",
+      "band": "6. Late 22-24",
+      "orders": 4532,
+      "cm_per_order": 90.41
+    }
+  ],
   "q12_lift_pct": 14.86
 }
