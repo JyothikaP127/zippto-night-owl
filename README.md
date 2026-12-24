@@ -2,12 +2,21 @@
 
 Analysis of the night free-delivery launch (16 weeks of orders from 3 Aug 2026, night launched 28 Sep 2026).
 
+## Deliverables
+- **Report + CFO memo (page 1):** `report/Zippto_Night_Owl_Report.pdf`
+- **Dashboard (Streamlit):** `dashboard/app.py` – live link: _add Streamlit Cloud URL here_
+- **SQL / code:** `sql/`, `src/`; answer table with queries in `outputs/answers.md`
+
 ## Run it
 ```bash
 pip install -r requirements.txt
 # put the dataset files in data/  (orders.csv, stores.csv, cost_sheet.json, ... – not committed)
-python src/clean_data.py     # -> outputs/orders_clean.csv, refunds_clean.csv, cleaning_log.json
-python src/run_analysis.py   # runs sql/q*.sql -> outputs/answers.md, answers.json
+python src/clean_data.py            # -> outputs/orders_clean.csv, refunds_clean.csv, cleaning_log.json
+python src/run_analysis.py          # runs sql/q*.sql -> outputs/answers.md, answers.json   (the 12 questions)
+python src/extended_analysis.py     # data quality, unit economics by band x city, experiment readout, bonus -> outputs/extended_results.json, charts/
+python src/build_dashboard_data.py  # -> dashboard/orders_dash.parquet
+python src/build_report.py          # -> report/Zippto_Night_Owl_Report.pdf
+streamlit run dashboard/app.py
 ```
 
 ## Layout
@@ -16,7 +25,10 @@ python src/run_analysis.py   # runs sql/q*.sql -> outputs/answers.md, answers.js
 | `src/config.py` | paths, launch time, night window, city map, cost sheet |
 | `src/clean_data.py` | cleaning pipeline (IST conversion, city fix, dedupe, test removal, refund linking) |
 | `src/run_analysis.py` | loads cleaned data into SQLite and runs each question's SQL |
-| `sql/qNN_*.sql` | one query per business question |
+| `sql/qNN_*.sql` | one query per business question (q13 = margin by hour band x city) |
+| `src/extended_analysis.py` | M1 data-quality table, M2 unit economics, M4 experiment stats (CIs, randomisation, novelty), bonus (day spill-over, 4-week forecast) |
+| `dashboard/` | Streamlit app + slim cleaned data |
+| `report/` | PDF report with CFO memo |
 | `outputs/answers.md` | answer table with the query behind each answer |
 
 ## Answers (since launch = on/after 28 Sep 2026 00:00 IST, delivered & cleaned)
@@ -46,3 +58,6 @@ python src/run_analysis.py   # runs sql/q*.sql -> outputs/answers.md, answers.js
 ## Takeaways
 - Night orders are smaller (−17% AOV), more punctual, refund more, and lose money per order (−₹21.5) because fixed store cost and ₹58 night rider cost outweigh margin; only Bengaluru nears break-even.
 - Free delivery lifts night orders per user by ~15%, but each extra order is also loss-making at current costs – scale only with lower fixed cost per store-night (fewer stores in Hyderabad/Gurugram) or higher volume.
+
+## Experiment headline
+Free delivery: +14.9% night orders per user (95% CI 10.1–19.9%) but conversion is flat (+0.35pp, p=0.38), margin per night order falls ₹24.7, and the weekly lift decays from 37% (wk 9) to ~0% (wk 16). See the report.
