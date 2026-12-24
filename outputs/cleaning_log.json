@@ -1,0 +1,15 @@
+{
+  "raw_rows": 340249,
+  "raw_rows_utc_timestamps": 102224,
+  "raw_rows_legacy_pos": 102224,
+  "duplicate_rows_removed": 3702,
+  "duplicate_rows_removed_breakdown": {
+    "order_rows(non-test,non-refund)": 3562,
+    "refund_rows": 123,
+    "test_rows": 17
+  },
+  "test_rows_removed_after_dedup": 900,
+  "refund_rows": 10005,
+  "cancelled_rows_removed": 8661,
+  "delivered_orders_clean": 316981
+}

@@ -1,0 +1,4 @@
+data/
+outputs/orders_clean.csv
+outputs/refunds_clean.csv
+__pycache__/
