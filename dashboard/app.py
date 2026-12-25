@@ -49,7 +49,7 @@ c[3].metric("Margin / order", f"{k['margin']:,.1f}")
 c[4].metric("Repeat rate (2+ orders)", f"{k['repeat']:.1f}%")
 c[5].metric("On-time %", f"{k['ontime']:.1f}%")
 
-t1, t2, t3, t4 = st.tabs(["Overview", "Hour x city drill-down", "Store drill-down", "Experiment"])
+t1, t2, t3, t4, t5 = st.tabs(["Overview", "Hour x city drill-down", "Store drill-down", "Experiment", "Ask the data"])
 
 with t1:
     a, b = st.columns(2)
@@ -103,3 +103,41 @@ with t4:
     m = e.groupby("experiment_group", observed=True).agg(orders=("gmv", "size"), aov=("gmv", "mean"), fee=("delivery_fee", "mean"),
                                                          var_margin=("var_margin", "mean")).reset_index()
     st.dataframe(m.round(2), hide_index=True)
+
+with t5:
+    import os
+    import chat
+    try:
+        key = st.secrets.get("ANTHROPIC_API_KEY")
+    except Exception:
+        key = None
+    key = key or os.environ.get("ANTHROPIC_API_KEY")
+    st.caption("Ask in plain English, e.g. 'Which city loses the most per night order?' or 'Compare on-time % by hour band since launch'. "
+               + ("Claude writes read-only SQL on the full cleaned dataset (ignores the sidebar filters)." if key else
+                  "Offline mode: no API key set, so only the 12 project questions are answered by keyword."))
+    if "chat" not in st.session_state:
+        st.session_state.chat = []
+    for m in st.session_state.chat:
+        with st.chat_message(m["role"]):
+            st.markdown(m["content"])
+            if m.get("sql"):
+                with st.expander("SQL used"):
+                    st.code("\n\n".join(m["sql"]), language="sql")
+    if prompt := st.chat_input("Ask the data..."):
+        st.session_state.chat.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+        with st.chat_message("assistant"):
+            try:
+                con = st.cache_resource(chat.get_con)()
+                if key:
+                    text, sqls = chat.llm_answer(con, prompt, st.session_state.chat[:-1], key)
+                else:
+                    text, sqls = chat.fallback_answer(prompt)
+            except Exception as e:
+                text, sqls = f"Sorry, that failed: {e}", []
+            st.markdown(text)
+            if sqls:
+                with st.expander("SQL used"):
+                    st.code("\n\n".join(sqls), language="sql")
+        st.session_state.chat.append({"role": "assistant", "content": text, "sql": sqls})

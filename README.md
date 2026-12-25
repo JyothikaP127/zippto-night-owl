@@ -61,3 +61,6 @@ streamlit run dashboard/app.py
 
 ## Experiment headline
 Free delivery: +14.9% night orders per user (95% CI 10.1–19.9%) but conversion is flat (+0.35pp, p=0.38), margin per night order falls ₹24.7, and the weekly lift decays from 37% (wk 9) to ~0% (wk 16). See the report.
+
+## Ask the data (bonus)
+The dashboard's **Ask the data** tab answers plain-English questions. With an `ANTHROPIC_API_KEY` (Streamlit Cloud: app Settings -> Secrets, `ANTHROPIC_API_KEY = "..."`; locally: environment variable) Claude writes a read-only SQL query over the cleaned orders table, runs it and explains the result, and the SQL used is shown under each answer (`dashboard/chat.py`; only a single SELECT is allowed). Without a key it falls back to keyword matching on the 12 project answers. The chat queries the full dataset and ignores the sidebar filters.
