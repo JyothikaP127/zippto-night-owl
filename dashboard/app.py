@@ -114,7 +114,7 @@ with t5:
     key = key or os.environ.get("ANTHROPIC_API_KEY")
     st.caption("Ask in plain English, e.g. 'Which city loses the most per night order?' or 'Compare on-time % by hour band since launch'. "
                + ("Claude writes read-only SQL on the full cleaned dataset (ignores the sidebar filters)." if key else
-                  "Offline mode: no API key set, so only the 12 project questions are answered by keyword."))
+                  "Free mode (no LLM): questions are parsed into SQL by rules - name a metric (orders, GMV, AOV, margin, on-time, refund rate, repeat rate), a split (by city / hour band / week / group / night vs day) and filters."))
     if "chat" not in st.session_state:
         st.session_state.chat = []
     for m in st.session_state.chat:
@@ -133,7 +133,7 @@ with t5:
                 if key:
                     text, sqls = chat.llm_answer(con, prompt, st.session_state.chat[:-1], key)
                 else:
-                    text, sqls = chat.fallback_answer(prompt)
+                    text, sqls = chat.fallback_answer(prompt, con)
             except Exception as e:
                 text, sqls = f"Sorry, that failed: {e}", []
             st.markdown(text)

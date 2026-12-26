@@ -93,13 +93,127 @@ _KEYS = [
 ]
 
 
-def fallback_answer(question: str):
+# ---------------- free, key-less engine: question -> SQL by parsing metric / grouping / filters ----------------
+_METRICS = [  # (keywords, label, SQL expression)
+    (["net gmv"], "net GMV (INR)", "CAST(ROUND(SUM(gmv)-SUM(refund_gmv),0) AS INTEGER)"),
+    (["refund"], "refund rate %", "ROUND(100.0*SUM(refund_gmv)/SUM(gmv),2)"),
+    (["on-time", "on time", "punctual", "late"], "on-time %", "ROUND(100.0*AVG(on_time),2)"),
+    (["margin", "profit", "contribution", "burn", "lose", "loses", "loss"], "contribution margin per order (INR)", "ROUND(AVG(margin),2)"),
+    (["aov", "average order value", "basket", "order value"], "AOV (INR)", "ROUND(AVG(gmv),2)"),
+    (["gmv", "revenue", "sales"], "GMV (INR)", "CAST(ROUND(SUM(gmv),0) AS INTEGER)"),
+    (["share"], "night share of orders %", "ROUND(100.0*AVG(is_night),2)"),
+    (["rider cost"], "avg rider cost (INR)", "ROUND(AVG(rider_cost),2)"),
+    (["delivery fee"], "avg delivery fee (INR)", "ROUND(AVG(delivery_fee),2)"),
+    (["how many", "orders", "count", "volume", "number of"], "orders", "COUNT(*)"),
+]
+_CITIES = {"bengaluru": "Bengaluru", "bangalore": "Bengaluru", "blr": "Bengaluru", "mumbai": "Mumbai", "bombay": "Mumbai",
+           "gurugram": "Gurugram", "gurgaon": "Gurugram", "hyderabad": "Hyderabad", "hyd": "Hyderabad"}
+_BANDS = {"early": "Early 04-07", "morning": "Morning 07-12", "afternoon": "Afternoon 12-17", "evening": "Evening 17-22", "late": "Late 22-24"}
+_PERIOD = "CASE WHEN is_night=1 THEN 'night' ELSE 'day' END"
+
+
+def rule_based(question: str):
+    """Returns (markdown, [sql]) or None when no metric is recognised."""
+    q = " " + question.lower().replace("?", " ").replace(",", " ") + " "
+    repeat = any(w in q for w in ["repeat", "2 or more", "two or more", "habit"])
+    metric = None
+    if repeat:
+        metric = ("repeat rate % (customers with 2+ orders)", None)
+    else:
+        for kws, label, expr in _METRICS:
+            if any(k in q for k in kws):
+                metric = (label, expr)
+                break
+    if metric is None:
+        return None
+    dims, notes = [], []
+    if any(w in q for w in ["by city", "per city", "each city", "which city", "by cities", "across cities", "city wise", "city-wise"]):
+        dims.append(("city", "city"))
+    if any(w in q for w in ["night vs day", "night and day", "day vs night", "night or day", "day and night", "night versus day", "night compared"]):
+        dims.append((_PERIOD, "period"))
+    if any(w in q for w in ["hour band", "by band", "time band", "per band", "each band"]):
+        dims.append(("band", "band"))
+    elif any(w in q for w in ["by hour", "per hour", "each hour", "hourly", "hour of day", "which hour"]):
+        dims.append(("hour_ist", "hour_ist"))
+    if any(w in q for w in ["by week", "per week", "weekly", "each week", "week by week", "week-wise", "trend"]):
+        dims.append(("week", "week"))
+    if any(w in q for w in ["by group", "per group", "experiment group", "free delivery vs", "vs control", "versus control", "free_delivery vs", "both groups", "each group", "by arm"]):
+        dims.append(("experiment_group", "experiment_group"))
+    if any(w in q for w in ["by store", "per store", "each store", "which store"]):
+        dims.append(("store_id", "store_id"))
+    where = []
+    all_time = any(w in q for w in ["all 16 weeks", "all time", "overall", "pre-launch", "before launch", "16 weeks", "entire"]) or any(d[1] == "week" for d in dims)
+    if not all_time:
+        where.append("since_launch=1"); notes.append("since launch (28 Sep)")
+    else:
+        notes.append("all 16 weeks")
+    cs = sorted({v for k, v in _CITIES.items() if f" {k} " in q})
+    if cs and not any(d[1] == "city" for d in dims):
+        where.append("city IN (" + ",".join(f"'{c}'" for c in cs) + ")"); notes.append("city: " + ", ".join(cs))
+    elif cs:
+        where.append("city IN (" + ",".join(f"'{c}'" for c in cs) + ")")
+    has_period_dim = any(d[1] in ("period", "band", "hour_ist") for d in dims)
+    if not has_period_dim:
+        if " night" in q and not any(w in q for w in [" day ", "daytime"]) and "share" not in q:
+            where.append("is_night=1"); notes.append("night orders")
+        elif any(w in q for w in [" day ", "daytime", "day orders"]) and " night" not in q:
+            where.append("is_night=0"); notes.append("day orders")
+        for k, v in _BANDS.items():
+            if f" {k} " in q or f" {k}-" in q:
+                where.append(f"band='{v}'"); notes.append(v)
+                break
+    if "free delivery" in q and not any(d[1] == "experiment_group" for d in dims) and "vs" not in q and "lift" not in q:
+        where.append("experiment_group='free_delivery'"); notes.append("free_delivery group")
+    if " control" in q and not any(d[1] == "experiment_group" for d in dims) and " vs " not in q and "versus" not in q:
+        where.append("experiment_group='control'"); notes.append("control group")
+    wsql = (" WHERE " + " AND ".join(where)) if where else ""
+    gsel = ", ".join(f"{e} AS {a}" for e, a in dims)
+    gby = ", ".join(a for _, a in dims)
+    if metric[1] is None:  # repeat rate: share of customers with 2+ orders in the filtered set
+        inner = f"SELECT {gsel + ', ' if dims else ''}customer_id, COUNT(*) AS n FROM orders{wsql} GROUP BY {gby + ', ' if dims else ''}customer_id"
+        sql = (f"SELECT {gby + ', ' if dims else ''}COUNT(*) AS customers, ROUND(100.0*SUM(n>=2)/COUNT(*),2) AS \"{metric[0]}\" "
+               f"FROM ({inner}){(' GROUP BY ' + gby) if dims else ''}")
+        desc = "customers with 2+ orders"
+    else:
+        extra = "" if metric[0] == "orders" else "COUNT(*) AS orders, "
+        sql = f"SELECT {gsel + ', ' if dims else ''}{extra}{metric[1]} AS \"{metric[0]}\" FROM orders{wsql}{(' GROUP BY ' + gby) if dims else ''}"
+        desc = metric[0]
+    if dims:
+        asc = any(w in q for w in ["lowest", "worst", "least", "most negative", "loses", "lose", "smallest", "burn", "bottom"])
+        order_col = f'"{metric[0]}"'
+        sql += f" ORDER BY {order_col} {'ASC' if asc else 'DESC'}" if not any(d[1] in ('week', 'hour_ist', 'band') for d in dims) else f" ORDER BY {gby}"
+    return sql, desc, notes
+
+
+def rule_answer(con, question: str):
+    r = rule_based(question)
+    if r is None:
+        return None
+    sql, desc, notes = r
+    df = pd.read_sql_query(safe_sql(sql), con).head(MAX_ROWS)
+    text = f"**{desc}**, " + "; ".join(notes) + ":\n\n" + df.to_markdown(index=False)
+    return text, [sql]
+
+
+def fallback_answer(question: str, con=None):
+    if con is not None:
+        try:
+            res = rule_answer(con, question)
+            if res:
+                return res
+        except Exception:
+            pass
+    return _keyword_fallback(question)
+
+
+def _keyword_fallback(question: str):
     ans = json.loads((HERE / "answers.json").read_text())
     q = question.lower()
     hits = [k for k, kws in _KEYS if any(w in q for w in kws)]
     if not hits:
-        return ("Offline mode (no API key): I can answer the 12 project questions by keyword, e.g. 'refund rate', "
-                "'night repeat rate', 'contribution margin', 'experiment lift'. Add an ANTHROPIC_API_KEY secret for free-form questions."), []
+        return ("I couldn't map that to a metric. Try: 'contribution margin per order by city for night orders', 'on-time % by hour band', "
+                "'refund rate night vs day', 'orders per week free delivery vs control', 'repeat rate by city'. "
+                "Metrics: orders, GMV, net GMV, AOV, margin, on-time %, refund rate, repeat rate, night share."), []
     out = []
     for k in hits[:2]:
         out.append(f"**{k}**\n\n" + pd.DataFrame(ans[k]).to_markdown(index=False))
