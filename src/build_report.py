@@ -66,7 +66,7 @@ W = A4[0] - 3.2 * cm
 s = []
 
 # ===================== PAGE 1: CFO MEMO =====================
-s += [Paragraph("CFO memo: Zippto Night Owl (midnight-4 AM delivery)", H1),
+s += [Paragraph("M6 - CFO memo: Zippto Night Owl (midnight-4 AM delivery)", H1),
       Paragraph("<b>To:</b> CFO &nbsp; <b>Re:</b> Should nights continue, and should the free-delivery waiver scale? &nbsp; <b>Data:</b> 16 weeks of orders; launch 28 Sep (weeks 9-16)", S),
       Paragraph("Decision", H2),
       Paragraph(f"<b>The CFO is right that nights lose money today, and free delivery makes it worse. Do not scale the waiver: end it now, keep nights in "
@@ -212,10 +212,23 @@ s += [Paragraph("6. AI judgment (M7)", H1),
                 "showed every refund is stamped exactly 6 hours later, which put 1,473 refund rows into pre-launch night hours and would have mis-attributed refunds to the wrong period; "
                 "refunds are therefore attributed through the linked order_id. Separately, the first randomisation check flagged signup date (p=0.009); "
                 "calling this a failed randomisation would have been wrong, because pre-launch ordering is identical and the monthly mix is even, so I report it as a minor, probably chance imbalance.", P),
-      Paragraph("7. Dashboard (M5)", H1),
-      Paragraph("Streamlit app in <font face='Courier'>dashboard/app.py</font> with KPIs (orders, GMV, AOV, margin per order, repeat rate, on-time %), filters for city, hour band, week and experiment group, "
-                "a city x hour heatmap with city drill-down, a store table and an experiment tab. Link: see README.", P)]
+      Paragraph("7. Dashboard (M5) and Ask the data", H1),
+      Paragraph("<b>Live dashboard:</b> https://zippto-night-owl-bmae6r2fn9utq6l4ql2jl9.streamlit.app/ (Streamlit, opens without a login). Code: <font face='Courier'>dashboard/app.py</font>.", P),
+      Paragraph("KPIs: orders, GMV, AOV, margin per order, repeat rate and on-time %. Filters: city, hour band, week and experiment group, plus a since-launch / all-weeks switch. "
+                "Drill-down: a city x hour heatmap with a per-city hourly view, a store-level table, and an experiment tab with weekly lift by group. "
+                "Margin includes the night store cost, spread over each city-week's night orders, so the dashboard total ties to Q6 (-21.52 per night order).", P),
+      Paragraph("<b>Ask the data (bonus).</b> A chat tab answers plain-English questions and shows the SQL behind each answer. The default mode needs no API key or LLM: "
+                "rules parse the metric (orders, GMV, net GMV, AOV, margin, on-time %, refund rate, repeat rate, night share), the split (city, hour band, hour, week, group, store, night vs day) and filters into a single read-only SELECT. "
+                "Example: 'contribution margin per order by city for night orders' returns Hyderabad -52.14 first, matching Q7. If an Anthropic API key is configured, Claude writes the SQL instead; that mode is optional and was not used for this submission. "
+                "Limits: only the listed metrics are understood, and the chat ignores the sidebar filters.", P)]
 
 (ROOT / "report").mkdir(exist_ok=True)
 doc.build(s)
 print("built", doc.filename)
+
+import pymupdf
+d = pymupdf.open(doc.filename)
+m = pymupdf.open()
+m.insert_pdf(d, from_page=0, to_page=0)
+m.save(str(ROOT / "report" / "CFO_Memo_Zippto_Night_Owl.pdf"))
+print("pages in report:", len(d))
