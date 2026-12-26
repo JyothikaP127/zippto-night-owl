@@ -4,7 +4,7 @@ Analysis of the night free-delivery launch (16 weeks of orders from 3 Aug 2026, 
 
 ## Deliverables
 - **Report + CFO memo (page 1):** `report/Zippto_Night_Owl_Report.pdf`
-- **Dashboard (Streamlit):** `dashboard/app.py` – live link: _add Streamlit Cloud URL here_
+- **Dashboard (Streamlit):** `dashboard/app.py` – live link: https://zippto-night-owl-bmae6r2fn9utq6l4ql2jl9.streamlit.app/
 - **SQL / code:** `sql/`, `src/`; answer table with queries in `outputs/answers.md`
 
 ## Run it
