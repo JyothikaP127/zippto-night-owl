@@ -16,6 +16,11 @@ python src/run_analysis.py          # runs sql/q*.sql -> outputs/answers.md, ans
 python src/extended_analysis.py     # data quality, unit economics by band x city, experiment readout, bonus -> outputs/extended_results.json, charts/
 python src/build_dashboard_data.py  # -> dashboard/orders_dash.parquet
 python src/build_report.py          # -> report/Zippto_Night_Owl_Report.pdf
+```
+
+Or run all steps in order with `python run_all.py`, and run the checks with `python -m pytest tests`.
+
+```bash
 streamlit run dashboard/app.py
 ```
 
